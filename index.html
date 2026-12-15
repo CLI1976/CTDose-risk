@@ -20,9 +20,15 @@
       padding: 8px;
       background-color: #ffeaea;
     }
+    .mode-switch { margin: 15px 0; padding: 8px; background: #f5f5f5; border-radius: 4px; }
+    .mode-switch label { display: inline; margin-right: 15px; }
+    .mode-switch input { display: inline; margin: 0 4px 0 10px; }
+    body.public .pro-only { display: none; }
+    .plain { font-weight: normal; font-size: 0.95em; line-height: 1.7; }
+    .big { color: #c00; font-size: 1.3em; font-weight: bold; }
   </style>
 </head>
-<body>
+<body class="public">
 
 <h2>DLP to mSv & Cancer Risk Estimator (AAPM / BEIR VII)</h2>
 
@@ -49,14 +55,21 @@
     <option value="female">女 (Female)</option>
 </select>
 
+<div class="mode-switch">
+  顯示模式：
+  <label><input type="radio" name="mode" value="public" checked onchange="setMode(this.value)"> 民眾版</label>
+  <label><input type="radio" name="mode" value="pro" onchange="setMode(this.value)"> 專業版</label>
+</div>
+
 <button onclick="calculate()">Calculate</button>
 
 <div class="result" id="output"></div>
 <div class="result" id="larOutput"></div>
-<div class="references" style="margin-top:10px; color:#555;">
+<div class="references pro-only" style="margin-top:10px; color:#555;">
   <p>備註：以上估算結果基於 BEIR VII 報告的統計模型，採線性無閾值假設（LNT model），以有效劑量近似全身均勻劑量進行推估，僅供群體風險評估參考，不適用於個人具體癌症預測。</p>
 </div>
 
+<div class="pro-only">
 <h3 style="margin-bottom: 0;">Lifetime Attributable Risk (LAR), All Cancers</h3>
 <h3 style="margin-top: 0;">(每 100,000 人接受單次 0.1 Gy，BEIR VII Table 12D-1 發生 / 12D-2 死亡)</h3>
 <table>
@@ -71,6 +84,7 @@
   </tbody>
 </table>
 <p class="references">介於表列年齡之間以線性內插；80 歲以上沿用 80 歲數值（可能略為高估）。DDREF 1.5 已內含於原表（白血病除外）。</p>
+</div>
 
 <div class="references">
   <p>參考資料：</p>
@@ -166,6 +180,57 @@ function calculate() {
   const inc = risk("incidence");
   const mort = risk("mortality");
 
+  lastResult = { mSv, k, group, age, sexLabel, region, inc, mort };
+  render();
+}
+
+// ===== 顯示 =====
+const BACKGROUND_mSv_PER_YEAR = 2.4; // UNSCEAR 全球天然背景輻射平均，可依需要修改
+const regionLabel = {
+  headneck: "頭頸部", head: "頭部", neck: "頸部",
+  chest: "胸部", abdopelvis: "腹部骨盆", trunk: "胸腹骨盆"
+};
+let lastResult = null;
+
+function setMode(mode) {
+  document.body.className = mode;
+  render();
+}
+
+// 民眾版取 2 位有效數字，如 2,078 → 2,100
+function roundNice(n) {
+  if (!isFinite(n) || n <= 0) return "∞";
+  const p = Math.pow(10, Math.max(0, Math.floor(Math.log10(n)) - 1));
+  return (Math.round(n / p) * p).toLocaleString();
+}
+
+function render() {
+  if (!lastResult) return;
+  if (document.body.className === "public") renderPublic(lastResult);
+  else renderPro(lastResult);
+}
+
+function renderPublic(r) {
+  const years = r.mSv / BACKGROUND_mSv_PER_YEAR;
+  const yearsText = years < 1
+    ? `${Math.max(1, Math.round(years * 12))} 個月`
+    : `${years < 10 ? years.toFixed(1) : Math.round(years)} 年`;
+  const n = roundNice(100 / r.inc.pct);
+
+  document.getElementById("output").innerHTML =
+    `<div class="plain">這次${regionLabel[r.region]} CT 的輻射量約 <span class="big">${r.mSv.toFixed(1)} mSv</span>，` +
+    `大約等於一般人${yearsText}從大自然接受到的輻射。</div>`;
+
+  document.getElementById("larOutput").innerHTML =
+    `<div class="plain">如果有 <span class="big">${n}</span> 位跟您年齡、性別相近的人都做這項檢查，` +
+    `依國際常用的保守模型推估，一輩子之中可能會多 <b>1</b> 個人得到癌症（通常是在多年以後）。<br><br>` +
+    `・每個人一生中本來就有相當高的機會得癌症，這次檢查增加的部分非常小。<br>` +
+    `・這個數字是用「寧可高估」的方式算的，低劑量輻射是否真的會增加風險，科學上仍無定論。<br>` +
+    `・醫師安排這項檢查，是因為它對您的診斷幫助大於這點風險。如有疑問，歡迎與醫師討論。</div>`;
+}
+
+function renderPro(r) {
+  const { mSv, k, group, age, sexLabel, inc, mort } = r;
   document.getElementById("output").innerHTML =
     `估算有效劑量：<strong style="color: red;">${mSv.toFixed(2)} mSv</strong>` +
     `<br><span style="font-size: 0.8em; color: #555;">（k = ${k}，AAPM 年齡組：${group === "adult" ? "adult" : group + " y"}）</span>`;
