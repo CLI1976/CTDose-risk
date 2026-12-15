@@ -180,12 +180,14 @@ function calculate() {
   const inc = risk("incidence");
   const mort = risk("mortality");
 
-  lastResult = { mSv, k, group, age, sexLabel, region, inc, mort };
+  lastResult = { mSv, k, group, age, sex, sexLabel, region, inc, mort };
   render();
 }
 
 // ===== 顯示 =====
 const BACKGROUND_mSv_PER_YEAR = 2.4; // UNSCEAR 全球天然背景輻射平均，可依需要修改
+// 國人 0-74 歲累積罹癌風險（衛福部：男性每 4 人 1 人、女性每 5 人 1 人、合計每 4 人 1 人）
+const BASELINE_LIFETIME_PCT = { male: 25, female: 20, avg: 25 };
 const regionLabel = {
   headneck: "頭頸部", head: "頭部", neck: "頸部",
   chest: "胸部", abdopelvis: "腹部骨盆", trunk: "胸腹骨盆"
@@ -216,14 +218,19 @@ function renderPublic(r) {
     ? `${Math.max(1, Math.round(years * 12))} 個月`
     : `${years < 10 ? years.toFixed(1) : Math.round(years)} 年`;
   const n = roundNice(100 / r.inc.pct);
+  const base = BASELINE_LIFETIME_PCT[r.sex];
+  const dec = r.inc.pct < 0.01 ? 4 : 3;
+  const after = (base + r.inc.pct).toFixed(dec);
 
   document.getElementById("output").innerHTML =
     `<div class="plain">這次${regionLabel[r.region]} CT 的輻射量約 <span class="big">${r.mSv.toFixed(1)} mSv</span>，` +
     `大約等於一般人${yearsText}從大自然接受到的輻射。</div>`;
 
   document.getElementById("larOutput").innerHTML =
-    `<div class="plain">如果有 <span class="big">${n}</span> 位跟您年齡、性別相近的人都做這項檢查，` +
-    `依國際常用的保守模型推估，一輩子之中可能會多 <b>1</b> 個人得到癌症（通常是在多年以後）。<br><br>` +
+    `<div class="plain">依國際常用的保守模型推估，這次檢查讓您這輩子得到癌症的機會，` +
+    `增加約 <span class="big">${n} 分之 1</span>（${r.inc.pct < 0.01 ? r.inc.pct.toFixed(4) : r.inc.pct.toFixed(3)}%）。<br>` +
+    `這就像從 ${n} 張彩券中，剛好抽中特定那 1 張的機率。<br><br>` +
+    `換個方式說：國人一生罹癌機會原本約 <b>${base}%</b>，做完這次檢查後約 <b>${after}%</b>。<br><br>` +
     `・每個人一生中本來就有相當高的機會得癌症，這次檢查增加的部分非常小。<br>` +
     `・這個數字是用「寧可高估」的方式算的，低劑量輻射是否真的會增加風險，科學上仍無定論。<br>` +
     `・醫師安排這項檢查，是因為它對您的診斷幫助大於這點風險。如有疑問，歡迎與醫師討論。</div>`;
