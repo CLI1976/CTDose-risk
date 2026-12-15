@@ -2,13 +2,13 @@
 <html lang="zh-TW">
 <head>
   <meta charset="UTF-8">
-  <title>DLP to mSv (AAPM Age-adjusted)</title>
+  <title>DLP to mSv & LAR (AAPM / BEIR VII)</title>
   <style>
     body { font-family: Arial, sans-serif; max-width: 800px; margin: auto; padding: 20px; }
     label, select, input { display: block; margin: 10px 0; }
     .result { margin-top: 20px; font-weight: bold; font-size: 1.2em; }
-    table { border-collapse: collapse; width: 100%; margin-top: 30px; }
-    th, td { border: 1px solid #999; padding: 8px; text-align: center; }
+    table { border-collapse: collapse; width: 100%; margin-top: 30px; font-size: 0.9em; }
+    th, td { border: 1px solid #999; padding: 6px; text-align: center; }
     thead { background-color: #f0f0f0; }
     h3 { margin-top: 40px; }
     .references { margin-top: 20px; font-size: 0.9em; }
@@ -24,7 +24,7 @@
 </head>
 <body>
 
-<h2>DLP to mSv Estimator (AAPM Age-adjusted)</h2>
+<h2>DLP to mSv & Cancer Risk Estimator (AAPM / BEIR VII)</h2>
 
 <label for="dlp">Total DLP (mGy·cm):</label>
 <input type="number" id="dlp" placeholder="Enter total DLP">
@@ -36,16 +36,17 @@
     <option value="neck">Neck</option>
     <option value="chest">Chest</option>
     <option value="abdopelvis">Abdomen and Pelvis</option>
-    <option value="trunk" selected>Trunk</option> <!-- 設定為預設 -->
+    <option value="trunk" selected>Trunk</option>
 </select>
 
-<label for="age">Age Group:</label>
-<select id="age">
-    <option value="0">0 year old</option>
-    <option value="1">1 year old</option>
-    <option value="5">5 year old</option>
-    <option value="10">10 year old</option>
-    <option value="adult" selected>Adult</option>
+<label for="age">Age at Exposure (years):</label>
+<input type="number" id="age" value="50" min="0" max="120" step="1">
+
+<label for="sex">Sex:</label>
+<select id="sex">
+    <option value="avg" selected>男女平均 (Average)</option>
+    <option value="male">男 (Male)</option>
+    <option value="female">女 (Female)</option>
 </select>
 
 <button onclick="calculate()">Calculate</button>
@@ -53,122 +54,112 @@
 <div class="result" id="output"></div>
 <div class="result" id="larOutput"></div>
 <div class="references" style="margin-top:10px; color:#555;">
-  <p>備註：以上估算結果基於 BEIR VII 報告的統計模型，採線性無閾值假設（LNT model）進行風險推估，僅供群體風險評估參考。個別患者實際癌症風險可能因年齡、性別、體質、生活型態等因素而有所不同，結果不適用於個人具體癌症預測。</p>
+  <p>備註：以上估算結果基於 BEIR VII 報告的統計模型，採線性無閾值假設（LNT model），以有效劑量近似全身均勻劑量進行推估，僅供群體風險評估參考，不適用於個人具體癌症預測。</p>
 </div>
 
-<h3 style="margin-bottom: 0;">Lifetime Attributable Risk (LAR) per 100 mSv Exposure</h3>
-<h3 style="margin-top: 0;">(每接受 100 mSv 輻射劑量所估算的終生癌症可歸因風險)</h3>
+<h3 style="margin-bottom: 0;">Lifetime Attributable Risk (LAR) of Cancer Incidence, All Cancers</h3>
+<h3 style="margin-top: 0;">(每 100,000 人接受單次 0.1 Gy 的終生癌症發生數，BEIR VII Table 12D-1)</h3>
 <table>
   <thead>
-    <tr>
-      <th>暴露時的年齡</th>
-      <th>癌症類型</th>
-      <th>癌症發生率<br>(LAR / 100,000)</th>
-      <th>癌症死亡率<br>(LAR / 100,000)</th>
-    </tr>
+    <tr><th>暴露年齡</th><th>0</th><th>5</th><th>10</th><th>15</th><th>20</th><th>30</th><th>40</th><th>50</th><th>60</th><th>70</th><th>80</th></tr>
   </thead>
   <tbody>
-    <tr>
-      <td rowspan="2">20 歲</td>
-      <td>所有實體癌</td>
-      <td>2525</td>
-      <td>1051</td>
-    </tr>
-    <tr>
-      <td>白血病</td>
-      <td>86</td>
-      <td>53</td>
-    </tr>
-    <tr style="font-weight: bold;">
-      <td>20 歲</td>
-      <td>所有癌症（合計）</td>
-      <td>2611</td>
-      <td>1104</td>
-    </tr>
-    <tr>
-      <td rowspan="2">50 歲</td>
-      <td>所有實體癌</td>
-      <td>1002</td>
-      <td>491</td>
-    </tr>
-    <tr>
-      <td>白血病</td>
-      <td>63</td>
-      <td>51</td>
-    </tr>
-    <tr style="font-weight: bold;">
-      <td>50 歲</td>
-      <td>所有癌症（合計）</td>
-      <td>1065</td>
-      <td>542</td>
-    </tr>
+    <tr><td>男 (Male)</td><td>2563</td><td>1816</td><td>1445</td><td>1182</td><td>977</td><td>686</td><td>648</td><td>591</td><td>489</td><td>343</td><td>174</td></tr>
+    <tr><td>女 (Female)</td><td>4777</td><td>3377</td><td>2611</td><td>2064</td><td>1646</td><td>1065</td><td>886</td><td>740</td><td>586</td><td>409</td><td>214</td></tr>
   </tbody>
 </table>
+<p class="references">介於表列年齡之間以線性內插；80 歲以上沿用 80 歲數值（可能略為高估）。DDREF 1.5 已內含於原表（白血病除外）。</p>
 
 <div class="references">
   <p>參考資料：</p>
   <ul>
-    <li>
-      AAPM Report on Radiation Dose Reporting (TG 204)
+    <li>AAPM Report 96 (TG 23):
+      <a href="https://www.aapm.org/pubs/reports/RPT_96.pdf" target="_blank">The Measurement, Reporting, and Management of Radiation Dose in CT</a>
     </li>
-    <li>
-      BEIR VII Phase 2 Report – 
-      <a href="https://nap.nationalacademies.org/read/11340/chapter/14" target="_blank">
-        National Academies Press (LAR Table 12D-1)
-      </a>
+    <li>BEIR VII Phase 2 Report –
+      <a href="https://nap.nationalacademies.org/read/11340/chapter/14" target="_blank">National Academies Press (Table 12D-1)</a>
     </li>
-    <li>
-        AAPM Report 96 (TG 204): 
-        <a href="https://www.aapm.org/pubs/reports/RPT_96.pdf" target="_blank">
-          Radiation Dose Reporting PDF
-        </a>
-      </li>
-  
   </ul>
 </div>
 
 <div class="caution">
-  <p>本頁風險數值為統計風險推估，用於醫療影像群體風險溝通，請勿作為個人診斷或預測之用。 </p>
-  
+  <p>本頁風險數值為統計風險推估，用於醫療影像群體風險溝通，請勿作為個人診斷或預測之用。</p>
 </div>
 
 <script>
+// AAPM Report 96 k 值 (mSv per mGy·cm)
 const kValues = {
   headneck:    { "0": 0.013, "1": 0.0085, "5": 0.0057, "10": 0.0042, "adult": 0.0031 },
   head:        { "0": 0.011, "1": 0.0067, "5": 0.0040, "10": 0.0032, "adult": 0.0021 },
   neck:        { "0": 0.017, "1": 0.012,  "5": 0.011,  "10": 0.0079, "adult": 0.0059 },
-  chest:       { "0": 0.039, "1": 0.026,  "5": 0.018,  "10": 0.013, "adult": 0.014 },
-  abdopelvis:  { "0": 0.049, "1": 0.030,  "5": 0.020,  "10": 0.015, "adult": 0.015 },
-  trunk:       { "0": 0.044, "1": 0.028,  "5": 0.019,  "10": 0.014, "adult": 0.015 }
+  chest:       { "0": 0.039, "1": 0.026,  "5": 0.018,  "10": 0.013,  "adult": 0.014 },
+  abdopelvis:  { "0": 0.049, "1": 0.030,  "5": 0.020,  "10": 0.015,  "adult": 0.015 },
+  trunk:       { "0": 0.044, "1": 0.028,  "5": 0.019,  "10": 0.014,  "adult": 0.015 }
 };
+
+// BEIR VII Table 12D-1, all cancers incidence, per 100,000 per 0.1 Gy
+const larAges = [0, 5, 10, 15, 20, 30, 40, 50, 60, 70, 80];
+const larTable = {
+  male:   [2563, 1816, 1445, 1182, 977, 686, 648, 591, 489, 343, 174],
+  female: [4777, 3377, 2611, 2064, 1646, 1065, 886, 740, 586, 409, 214]
+};
+
+// 年齡 → AAPM k 值年齡組（取最接近的較小組別）
+function kGroup(age) {
+  if (age < 1) return "0";
+  if (age < 5) return "1";
+  if (age < 10) return "5";
+  if (age < 15) return "10";
+  return "adult";
+}
+
+// 線性內插，超出範圍取端點
+function interpLAR(sex, age) {
+  const y = larTable[sex];
+  if (age <= larAges[0]) return y[0];
+  const n = larAges.length;
+  if (age >= larAges[n - 1]) return y[n - 1];
+  for (let i = 0; i < n - 1; i++) {
+    if (age <= larAges[i + 1]) {
+      const t = (age - larAges[i]) / (larAges[i + 1] - larAges[i]);
+      return y[i] + t * (y[i + 1] - y[i]);
+    }
+  }
+}
 
 function calculate() {
   const dlp = parseFloat(document.getElementById("dlp").value);
+  const age = parseFloat(document.getElementById("age").value);
   const region = document.getElementById("region").value;
-  const age = document.getElementById("age").value;
+  const sex = document.getElementById("sex").value;
 
-  if (isNaN(dlp)) {
-    document.getElementById("output").innerText = "請輸入有效的 DLP 數值。";
+  if (isNaN(dlp) || isNaN(age) || age < 0) {
+    document.getElementById("output").innerText = "請輸入有效的 DLP 與年齡。";
     document.getElementById("larOutput").innerText = "";
     return;
   }
 
-  const k = kValues[region][age];
+  const group = kGroup(age);
+  const k = kValues[region][group];
   const mSv = dlp * k;
 
+  // 每 100,000 人 / 100 mSv
+  const larPer1e5 = sex === "avg"
+    ? (interpLAR("male", age) + interpLAR("female", age)) / 2
+    : interpLAR(sex, age);
+
+  const larPct = (mSv / 100) * larPer1e5 / 1000; // per 100 mSv → %
+  const needed = larPct > 0 ? Math.round(100 / larPct).toLocaleString() : "∞";
+  const sexLabel = { avg: "男女平均", male: "男性", female: "女性" }[sex];
+
   document.getElementById("output").innerHTML =
-    `依據選擇的部位與年齡，估算等效劑量為：<strong style="color: red;">${mSv.toFixed(2)} mSv</strong>`;
-
-  const baseLAR = 1.065; // 假設 50 歲基準
-  const lar = (mSv / 100) * baseLAR;
-
-  let needed = lar > 0 ? (100 / lar) : "∞";
-  needed = (typeof needed === "number") ? Math.round(needed).toLocaleString() : needed;
+    `估算有效劑量：<strong style="color: red;">${mSv.toFixed(2)} mSv</strong>` +
+    `<br><span style="font-size: 0.8em; color: #555;">（k = ${k}，AAPM 年齡組：${group === "adult" ? "adult" : group + " y"}）</span>`;
 
   document.getElementById("larOutput").innerHTML =
-  `依線性模型估算的終生癌症可歸因風險：<strong style="color: red;">${lar.toFixed(3)}%</strong><br>` +
-  `約需 <strong style="color: red;">${needed}</strong> 位成年患者各自接受此劑量輻射，統計上平均預期會有 1 例輻射誘發癌症。<br>` +
-  `<span style="font-size: 0.9em; color: #555;">（以 BEIR VII 50 歲成年人全癌症 1.065% per 100 mSv 作為基準線性外推計算）</span>`;
+    `終生癌症發生可歸因風險 (LAR)：<strong style="color: red;">${larPct.toFixed(4)}%</strong><br>` +
+    `約每 <strong style="color: red;">${needed}</strong> 位相同條件病人各接受此劑量，統計上預期 1 例輻射誘發癌症。<br>` +
+    `<span style="font-size: 0.8em; color: #555;">（BEIR VII Table 12D-1，${sexLabel}、${age} 歲：${Math.round(larPer1e5)} / 100,000 per 100 mSv，發生率非死亡率）</span>`;
 }
 </script>
 
