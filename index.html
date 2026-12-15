@@ -57,15 +57,17 @@
   <p>備註：以上估算結果基於 BEIR VII 報告的統計模型，採線性無閾值假設（LNT model），以有效劑量近似全身均勻劑量進行推估，僅供群體風險評估參考，不適用於個人具體癌症預測。</p>
 </div>
 
-<h3 style="margin-bottom: 0;">Lifetime Attributable Risk (LAR) of Cancer Incidence, All Cancers</h3>
-<h3 style="margin-top: 0;">(每 100,000 人接受單次 0.1 Gy 的終生癌症發生數，BEIR VII Table 12D-1)</h3>
+<h3 style="margin-bottom: 0;">Lifetime Attributable Risk (LAR), All Cancers</h3>
+<h3 style="margin-top: 0;">(每 100,000 人接受單次 0.1 Gy，BEIR VII Table 12D-1 發生 / 12D-2 死亡)</h3>
 <table>
   <thead>
-    <tr><th>暴露年齡</th><th>0</th><th>5</th><th>10</th><th>15</th><th>20</th><th>30</th><th>40</th><th>50</th><th>60</th><th>70</th><th>80</th></tr>
+    <tr><th colspan="2">暴露年齡</th><th>0</th><th>5</th><th>10</th><th>15</th><th>20</th><th>30</th><th>40</th><th>50</th><th>60</th><th>70</th><th>80</th></tr>
   </thead>
   <tbody>
-    <tr><td>男 (Male)</td><td>2563</td><td>1816</td><td>1445</td><td>1182</td><td>977</td><td>686</td><td>648</td><td>591</td><td>489</td><td>343</td><td>174</td></tr>
-    <tr><td>女 (Female)</td><td>4777</td><td>3377</td><td>2611</td><td>2064</td><td>1646</td><td>1065</td><td>886</td><td>740</td><td>586</td><td>409</td><td>214</td></tr>
+    <tr><td rowspan="2">發生</td><td>男</td><td>2563</td><td>1816</td><td>1445</td><td>1182</td><td>977</td><td>686</td><td>648</td><td>591</td><td>489</td><td>343</td><td>174</td></tr>
+    <tr><td>女</td><td>4777</td><td>3377</td><td>2611</td><td>2064</td><td>1646</td><td>1065</td><td>886</td><td>740</td><td>586</td><td>409</td><td>214</td></tr>
+    <tr><td rowspan="2">死亡</td><td>男</td><td>1099</td><td>852</td><td>712</td><td>603</td><td>511</td><td>381</td><td>377</td><td>360</td><td>319</td><td>250</td><td>153</td></tr>
+    <tr><td>女</td><td>1770</td><td>1347</td><td>1104</td><td>914</td><td>762</td><td>542</td><td>507</td><td>469</td><td>409</td><td>317</td><td>190</td></tr>
   </tbody>
 </table>
 <p class="references">介於表列年齡之間以線性內插；80 歲以上沿用 80 歲數值（可能略為高估）。DDREF 1.5 已內含於原表（白血病除外）。</p>
@@ -97,11 +99,18 @@ const kValues = {
   trunk:       { "0": 0.044, "1": 0.028,  "5": 0.019,  "10": 0.014,  "adult": 0.015 }
 };
 
-// BEIR VII Table 12D-1, all cancers incidence, per 100,000 per 0.1 Gy
+// BEIR VII all cancers, per 100,000 per 0.1 Gy
+// incidence = Table 12D-1, mortality = Table 12D-2
 const larAges = [0, 5, 10, 15, 20, 30, 40, 50, 60, 70, 80];
 const larTable = {
-  male:   [2563, 1816, 1445, 1182, 977, 686, 648, 591, 489, 343, 174],
-  female: [4777, 3377, 2611, 2064, 1646, 1065, 886, 740, 586, 409, 214]
+  incidence: {
+    male:   [2563, 1816, 1445, 1182, 977, 686, 648, 591, 489, 343, 174],
+    female: [4777, 3377, 2611, 2064, 1646, 1065, 886, 740, 586, 409, 214]
+  },
+  mortality: {
+    male:   [1099, 852, 712, 603, 511, 381, 377, 360, 319, 250, 153],
+    female: [1770, 1347, 1104, 914, 762, 542, 507, 469, 409, 317, 190]
+  }
 };
 
 // 年齡 → AAPM k 值年齡組（取最接近的較小組別）
@@ -114,8 +123,8 @@ function kGroup(age) {
 }
 
 // 線性內插，超出範圍取端點
-function interpLAR(sex, age) {
-  const y = larTable[sex];
+function interpLAR(kind, sex, age) {
+  const y = larTable[kind][sex];
   if (age <= larAges[0]) return y[0];
   const n = larAges.length;
   if (age >= larAges[n - 1]) return y[n - 1];
@@ -143,23 +152,31 @@ function calculate() {
   const k = kValues[region][group];
   const mSv = dlp * k;
 
-  // 每 100,000 人 / 100 mSv
-  const larPer1e5 = sex === "avg"
-    ? (interpLAR("male", age) + interpLAR("female", age)) / 2
-    : interpLAR(sex, age);
-
-  const larPct = (mSv / 100) * larPer1e5 / 1000; // per 100 mSv → %
-  const needed = larPct > 0 ? Math.round(100 / larPct).toLocaleString() : "∞";
   const sexLabel = { avg: "男女平均", male: "男性", female: "女性" }[sex];
+
+  // 每 100,000 人 / 100 mSv → 回傳 { per1e5, pct, needed }
+  function risk(kind) {
+    const per1e5 = sex === "avg"
+      ? (interpLAR(kind, "male", age) + interpLAR(kind, "female", age)) / 2
+      : interpLAR(kind, sex, age);
+    const pct = (mSv / 100) * per1e5 / 1000;
+    const needed = pct > 0 ? Math.round(100 / pct).toLocaleString() : "∞";
+    return { per1e5, pct, needed };
+  }
+  const inc = risk("incidence");
+  const mort = risk("mortality");
 
   document.getElementById("output").innerHTML =
     `估算有效劑量：<strong style="color: red;">${mSv.toFixed(2)} mSv</strong>` +
     `<br><span style="font-size: 0.8em; color: #555;">（k = ${k}，AAPM 年齡組：${group === "adult" ? "adult" : group + " y"}）</span>`;
 
   document.getElementById("larOutput").innerHTML =
-    `終生癌症發生可歸因風險 (LAR)：<strong style="color: red;">${larPct.toFixed(4)}%</strong><br>` +
-    `約每 <strong style="color: red;">${needed}</strong> 位相同條件病人各接受此劑量，統計上預期 1 例輻射誘發癌症。<br>` +
-    `<span style="font-size: 0.8em; color: #555;">（BEIR VII Table 12D-1，${sexLabel}、${age} 歲：${Math.round(larPer1e5)} / 100,000 per 100 mSv，發生率非死亡率）</span>`;
+    `終生癌症<u>發生</u>可歸因風險：<strong style="color: red;">${inc.pct.toFixed(4)}%</strong>` +
+    `（約每 <strong style="color: red;">${inc.needed}</strong> 人 1 例）<br>` +
+    `終生癌症<u>死亡</u>可歸因風險：<strong style="color: red;">${mort.pct.toFixed(4)}%</strong>` +
+    `（約每 <strong style="color: red;">${mort.needed}</strong> 人 1 例）<br>` +
+    `<span style="font-size: 0.8em; color: #555;">（BEIR VII Table 12D-1 / 12D-2，${sexLabel}、${age} 歲：` +
+    `發生 ${Math.round(inc.per1e5)}、死亡 ${Math.round(mort.per1e5)} / 100,000 per 100 mSv）</span>`;
 }
 </script>
 
